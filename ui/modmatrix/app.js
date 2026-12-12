@@ -494,8 +494,8 @@ function modal(title, body, ask) {
 }
 
 /* before ticking or installing o: a clash with what's picked (OK: those go, o comes in),
- * or with the platform (it can't); then the stock combinations it changes (OK: go on).
- * Resolves true to go ahead. */
+ * or with the platform (it can't). Changing a stock control needs no OK: [CONTROLS]
+ * shows it. Resolves true to go ahead. */
 async function controlsOk(o) {
   const cl = ctlClashes(o);
   const plat = cl.filter((x) => !x.who);
@@ -515,13 +515,6 @@ async function controlsOk(o) {
     for (const x of others) {
       if (isVoice(x)) uninstall(x.id); else deselect(x.id);
     }
-  }
-  const ch = stockChanges(o);
-  if (ch.length) {
-    return modal("CHANGES STOCK CONTROLS", [
-      pix("p", "", `${o.title} CHANGES WHAT THESE PERKONS CONTROLS DO:`),
-      ...ch.map((x) => controlItem(x.mine, o, `STOCK: ${x.stock.does}`)),
-      pix("p", "dim", `OK: PUT IN ${o.title}. CANCEL: LEAVE IT OUT.`)], true);
   }
   return true;
 }
