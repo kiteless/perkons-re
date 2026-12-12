@@ -128,6 +128,8 @@ function Install-PerkonsModMatrix {
     $env:PERKONS_PYTHON = $py
     $opts = @('--install')
     if ($Yes) { $opts += '--yes' }
+    # Python's own messages (curl's progress bar, pip) go to stderr: not errors here.
+    $ErrorActionPreference = 'Continue'
     & $py (Join-Path $Dir 'app\start_modmatrix.py') @opts
 }
 
