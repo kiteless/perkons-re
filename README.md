@@ -1,5 +1,30 @@
 # perkons-re
 
+New features for the **Erica Synths Pērkons HD-01**: pick the mods you want and build
+your own firmware from the official one.
+
+## Install
+
+**macOS or Linux:** paste this in a terminal
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/kiteless/perkons-re/main/install.sh | sh
+```
+
+**Windows:** paste this in PowerShell
+
+```powershell
+irm https://raw.githubusercontent.com/kiteless/perkons-re/main/install.ps1 | iex
+```
+
+That sets up the Mod Matrix and opens it in your browser. No admin rights needed. Then
+follow [Get modded firmware](#get-modded-firmware).
+
+If you'd prefer an application to install, remixed123 made one for you!
+[Mod Matrix Desktop](https://github.com/remixed123/modmatrix-desktop) runs all the same
+stuff under the hood, plus some extra utilities to predict processor load. Get it at
+https://github.com/remixed123/modmatrix-desktop/releases. **Thanks mate!**
+
 ## Overview
 
 Reverse-engineering and modding framework and firmware builder for the **Erica Synths Pērkons HD-01**. For end-users, you can get a firmware with a bunch of new features, for developers, this package aims to be a package manager for Perkons mods, providing a base to analyze the hardware, build out out new features, and distribute them in a hopefully compatible way. The core features the firmware provides are:
@@ -39,17 +64,7 @@ and gives you a new firmware file to flash. It's all local.
 
 ### 1. Install the Mod Matrix
 
-macOS or Linux: open a terminal and paste
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/kiteless/perkons-re/main/install.sh | sh
-```
-
-Windows: open PowerShell and paste
-
-```powershell
-irm https://raw.githubusercontent.com/kiteless/perkons-re/main/install.ps1 | iex
-```
+Paste the install line from [Install](#install) (or use Mod Matrix Desktop).
 
 It needs no admin rights and installs nothing system-wide: everything goes in one folder,
 `~/.perkons` (Windows: `%LOCALAPPDATA%\perkons`). A Python (3.9 or newer) or Arm compiler
@@ -64,10 +79,6 @@ menu (Windows) or the applications menu (Linux), or run `~/.perkons/modmatrix`. 
 the list of mods from GitHub each time it starts, and downloads only the mods you build.
 To update perkons-re, run the install line again. To remove everything, delete the folder
 and that menu entry.
-
-Or use remixed123's [Mod Matrix Desktop](https://github.com/remixed123/modmatrix-desktop),
-a Mac/Windows/Linux app with everything inside it and some extra utilities to predict
-processor load. **Thanks mate!** It's the same patching code either way.
 
 From a clone (for development): with git and Python 3.9 or newer,
 
