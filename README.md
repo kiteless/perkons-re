@@ -37,54 +37,52 @@ and gives you a new firmware file to flash. It's all local.
 * The Pērkons's SD card and a way to read it on your computer.
 * A Mac, Linux or Windows computer.
 
-### 0. Get the installer
+### 1. Install the Mod Matrix
 
-remixed123 has packaged this whole mess up as a [Mac/Windows/Linux installer](https://github.com/remixed123/modmatrix-desktop), with some extra utilities to predict processor load. If you're just looking to get some of these features on your device, this is currently the easiest path. If you go this way, you don't need to install all the xcode/git/etc. cruft below. **Thanks mate!**
+macOS or Linux: open a terminal and paste
 
-Click the above link, download the installer, run it, **then skip to step 4**. If you want to get into development or just like following instructions, you can follow steps 1-3 below. It's all the same patching code no matter which approach you take.
+```sh
+curl -fsSL https://raw.githubusercontent.com/kiteless/perkons-re/main/install.sh | sh
+```
 
-### 1. Install three programs
+Windows: open PowerShell and paste
 
-| | macOS | Linux (Debian/Ubuntu) | Windows |
-|---|---|---|---|
-| **git** | `xcode-select --install` | `sudo apt install git` | [git-scm.com](https://git-scm.com/) |
-| **Python 3.9 or newer** | comes with the line above | `sudo apt install python3 python3-venv` | [python.org](https://www.python.org/downloads/): tick "Add python.exe to PATH" |
-| **Arm GCC** (builds the mods) | `brew install arm-none-eabi-gcc arm-none-eabi-binutils` ([Homebrew](https://brew.sh)) | `sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi` | [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads), the `arm-none-eabi` installer: tick "Add path to environment variable" |
+```powershell
+irm https://raw.githubusercontent.com/kiteless/perkons-re/main/install.ps1 | iex
+```
 
-Type the commands into a terminal (macOS: Terminal; Linux: any terminal; Windows: use the
-installers, then open a new Command Prompt).
+It needs no admin rights and installs nothing system-wide: everything goes in one folder,
+`~/.perkons` (Windows: `%LOCALAPPDATA%\perkons`). A Python (3.9 or newer) or Arm compiler
+(arm-none-eabi-gcc 14.2 or newer) you already have is used as it is. If one is missing it
+asks, then downloads it into that folder: Python about 25 MB, the compiler about 300 MB (it
+keeps the 65 MB the builds use). Each download is checked against a checksum kept in this
+repo (`tools/pins.json`). Then the Mod Matrix opens in your browser at
+http://127.0.0.1:6464/. To stop it, press Ctrl-C in its terminal window.
 
-### 2. Download this project
+Next time, start it from **Perkons Mod Matrix** in `~/Applications` (macOS), the Start
+menu (Windows) or the applications menu (Linux), or run `~/.perkons/modmatrix`. It gets
+the list of mods from GitHub each time it starts, and downloads only the mods you build.
+To update perkons-re, run the install line again. To remove everything, delete the folder
+and that menu entry.
+
+Or use remixed123's [Mod Matrix Desktop](https://github.com/remixed123/modmatrix-desktop),
+a Mac/Windows/Linux app with everything inside it and some extra utilities to predict
+processor load. **Thanks mate!** It's the same patching code either way.
+
+From a clone (for development): with git and Python 3.9 or newer,
 
 ```sh
 git clone https://github.com/kiteless/perkons-re
 cd perkons-re
+python3 start_modmatrix.py        # Windows: py start_modmatrix.py
 ```
 
-### 3. Let'er rip
+This makes a private Python environment in the `perkons-re` folder, and offers the same
+compiler download (into `~/.perkons/toolchain`) if there is no arm-none-eabi-gcc 14.2 or
+newer. After updating perkons-re or the mods, stop it and start it again (the page says so
+if you don't).
 
-macOS / Linux:
-
-```sh
-python3 start_modmatrix.py
-```
-
-Windows:
-
-```bat
-py start_modmatrix.py
-```
-
-The first time, this sets things up for you: a private Python environment inside the
-`perkons-re` folder. Then the Mod Matrix opens in your browser at http://127.0.0.1:6464/.
-It gets the list of mods from GitHub each time it starts, and downloads only the mods you
-build. If something is
-missing, the script says what to install. To stop it, press Ctrl-C in the terminal. After
-updating perkons-re or the mods, stop it and start it again (the page says so if you
-don't).
-Next time, just run step 3 again (in the `perkons-re` folder).
-
-### 4. Build your firmware
+### 2. Build your firmware
 
 1. The start screen asks for your firmware: drop the official `perkons_v1.3.0-0-force.img`
    on it (or click to choose it). It only accepts an unmodified official image; once it has
@@ -105,7 +103,7 @@ Next time, just run step 3 again (in the `perkons-re` folder).
 5. Press **PATCH IT** and wait about a minute.
 6. Press **DOWNLOAD**. You get a new `perkons_v1.3.0-0-force.img`.
 
-### 5. Flash it
+### 3. Flash it
 
 1. Copy the new `perkons_v1.3.0-0-force.img` to the **root of the SD card**. It must have
    exactly that name and be the only `.img` file there: replace any old one.
@@ -115,7 +113,7 @@ Next time, just run step 3 again (in the `perkons-re` folder).
 3. Check it worked: `INFO.TXT` on the card now shows a tag after the version, e.g.
    `1.3.0 - mm-rvzb`. Plain `1.3.0 - gd5b5810` means the official firmware is still on it.
 
-### 6. Use the mods
+### 4. Use the mods
 
 [The voice map](docs/voice-map.md) (in every build) chooses each voice's engine. Each mod's
 page says how to use it. Some of these are:
@@ -130,7 +128,7 @@ page says how to use it. Some of these are:
 
 ### Going back to the official firmware
 
-Flash the official `perkons_v1.3.0-0-force.img` the same way (step 5). Do this before
+Flash the official `perkons_v1.3.0-0-force.img` the same way (step 3). Do this before
 any warranty service. If a unit doesn't start after flashing a modified image, flash the
 official image the same way: the update mode lives in the unit's bootloader, which no
 build touches.
@@ -152,7 +150,7 @@ build touches.
 | `tools/check_symbols.py` | behavioural checks of a symbols file (each symbol does what we think, in the emulator) |
 | `tools/port_symbols.py` | port symbols to another firmware version: matching + probes + checks + report |
 | `tools/run_tests.py` | framework tests + mod tests |
-| `start_modmatrix.py` | one-step setup + start of the Mod Matrix (see [Get modded firmware](#get-modded-firmware)) |
+| `start_modmatrix.py`, `install.sh`, `install.ps1` | one-step setup + start of the Mod Matrix (see [Get modded firmware](#get-modded-firmware)); `tools/pin.py` pins what they may download in `tools/pins.json` |
 | `tools/modmatrix.py`, `ui/modmatrix/` | **Mod Matrix**: pick mods with checkboxes, build modded firmware from your own official image in the browser |
 | `tools/perkons/` | library: `fwimage` (container), `emu` (`M7Emu`, `M7System`, `M4Emu` + virtual SD card), `patch` (guarded byte patches), `cbuild` (C → code cave), `verify` (behavioural checks), `mods` (out-of-tree patches), `m4host` (shared M4 plumbing for mods), `voicemap` (the voice map: any engine on any voice), `catalog` (Mod Matrix options and image checks), `ram` (MAIN / VOICE / STORE areas), `flash` (the mods' code budgets: M4 CODE, M7 CODE) |
 | `include/m4`, `include/m7` | C headers describing the firmware for patch code |

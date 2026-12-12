@@ -1,0 +1,77 @@
+# The one-line installers on each platform: perkons-re from this commit, the pinned
+# compiler (the runners have no arm-none-eabi-gcc), and a downloaded Python where the
+# job says so; then the installer's own tests and the launcher it wrote.
+name: installer
+
+on:
+  push:
+    paths: [install.sh, install.ps1, start_modmatrix.py, requirements.txt, tools/pins.json, tools/pin.py,
+            tests/test_installer.py, .github/workflows/installer.yml]
+  pull_request:
+    paths: [install.sh, install.ps1, start_modmatrix.py, requirements.txt, tools/pins.json, tools/pin.py,
+            tests/test_installer.py, .github/workflows/installer.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PERKONS_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+  PERKONS_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+  PERKONS_NO_START: '1'
+  PERKONS_YES: '1'
+
+jobs:
+  posix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+        python: [installed]
+        include:
+          - {os: macos-14, python: private}
+          - {os: ubuntu-24.04, python: private}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        env:
+          PERKONS_HOME: ${{ runner.temp }}/perkons
+          PERKONS_PRIVATE_PYTHON: ${{ matrix.python == 'private' && '1' || '' }}
+        run: |
+          sh install.sh | tee install.log
+          grep -q 'Arm GCC 15.2.1: ' install.log
+      - name: Installer tests
+        run: cd "$RUNNER_TEMP/perkons/app/tests" && "$RUNNER_TEMP/perkons/venv/bin/python" -m unittest -v test_installer
+        env:
+          PYTHONPATH: ${{ runner.temp }}/perkons/app
+      - name: Launcher
+        run: '"$RUNNER_TEMP/perkons/modmatrix" | grep "Arm GCC 15.2.1: "'
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: [installed, private]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        shell: powershell
+        env:
+          PERKONS_HOME: ${{ runner.temp }}\perkons
+          PERKONS_PRIVATE_PYTHON: ${{ matrix.python == 'private' && '1' || '' }}
+        run: |
+          Get-Content install.ps1 -Raw | Invoke-Expression *>&1 | Tee-Object -FilePath install.log
+          if (-not (Select-String -Path install.log -Pattern 'Arm GCC 15.2.1: ' -Quiet)) { exit 1 }
+      - name: Installer tests
+        shell: powershell
+        env:
+          PYTHONPATH: ${{ runner.temp }}\perkons\app
+        run: |
+          cd "$env:RUNNER_TEMP\perkons\app\tests"
+          & "$env:RUNNER_TEMP\perkons\venv\Scripts\python.exe" -m unittest -v test_installer
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Launcher
+        shell: cmd
+        run: call "%RUNNER_TEMP%\perkons\modmatrix.cmd" | findstr /C:"Arm GCC 15.2.1: "

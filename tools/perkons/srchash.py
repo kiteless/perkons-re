@@ -1,6 +1,7 @@
-"""Content hashes of what a build depends on, for the caches in .cache/ (gitignored): the
-framework's build inputs, every mod's (not their tests or docs) and the toolchain. Any
-change to any of them gives a new key, so a cache entry is never stale."""
+"""Content hashes of what a build depends on, for the caches in .cache/ (gitignored;
+PERKONS_CACHE moves them): the framework's build inputs, every mod's (not their tests or
+docs) and the toolchain. Any change to any of them gives a new key, so a cache entry is
+never stale."""
 import functools
 import hashlib
 import os
@@ -8,7 +9,7 @@ import subprocess
 
 from .mods import ROOT, mod_dirs
 
-CACHE = os.path.join(ROOT, '.cache')
+CACHE = os.environ.get('PERKONS_CACHE') or os.path.join(ROOT, '.cache')
 FRAMEWORK = ('tools/perkons', 'src', 'include', 'symbols', 'patches')
 SKIP = {'tests', 'docs', 'tools', '__pycache__', '.git'}       # inside a mod: not build inputs
 EXTS = ('.py', '.c', '.h', '.json', '.S', '.ld')
@@ -25,7 +26,7 @@ def _files(top):
 @functools.lru_cache(maxsize=None)
 def _gcc():
     try:
-        return subprocess.run(['arm-none-eabi-gcc', '-dumpfullversion'], capture_output=True, text=True).stdout
+        return subprocess.run([os.environ.get('ARM_GCC_PREFIX', 'arm-none-eabi-') + 'gcc', '-dumpfullversion'], capture_output=True, text=True).stdout
     except OSError:
         return ''
 
