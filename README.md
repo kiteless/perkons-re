@@ -45,13 +45,12 @@ A bunch of stuff has been built on this already. Some highlights are:
 > This is all unofficial and not affiliated with Erica Synths. Flashing modified firmware is at your
 > own risk; read [Get modded firmware](#get-modded-firmware) first (flashing and going back
 > to the official firmware).
-> No firmware binaries are distributed here: bring the official update files.
+> No firmware binaries are distributed here (yes, even though Erica Synths provides them openly online).
 
 ## Get modded firmware
 
-You pick the mods you want in the **Mod Matrix**, a small app that runs in your browser,
-on your own computer. It patches the official firmware you downloaded from Erica Synths
-and gives you a new firmware file to flash. It's all local.
+You pick the mods you want in a small app that runs locally in your browser. It patches the official firmware you downloaded from Erica Synths
+and gives you a new firmware file to flash.
 
 ![The Mod Matrix: load your official image, tick the mods, click patch it](docs/img/modmatrix.jpg)
 
@@ -60,7 +59,7 @@ and gives you a new firmware file to flash. It's all local.
 * The official Pērkons firmware **1.3.0** from Erica Synths (the file is called
   `perkons_v1.3.0-0-force.img`).
 * The Pērkons's SD card and a way to read it on your computer.
-* A Mac, Linux or Windows computer.
+* A Linux, Mac or Windows computer.
 
 ### 1. Install the Mod Matrix
 
@@ -74,11 +73,9 @@ keeps the 65 MB the builds use). Each download is checked against a checksum kep
 repo (`tools/pins.json`). Then the Mod Matrix opens in your browser at
 http://127.0.0.1:6464/. To stop it, press Ctrl-C in its terminal window.
 
-Next time, start it from **Perkons Mod Matrix** in `~/Applications` (macOS), the Start
-menu (Windows) or the applications menu (Linux), or run `~/.perkons/modmatrix`. It gets
+Next time, you can run the above command, or your local setup at `~/.perkons/modmatrix`. It gets
 the list of mods from GitHub each time it starts, and downloads only the mods you build.
-To update perkons-re, run the install line again. To remove everything, delete the folder
-and that menu entry.
+To update perkons-re, run the install line again. To remove everything, delete the ~/.perkons folder.
 
 From a clone (for development): with git and Python 3.9 or newer,
 
@@ -125,6 +122,8 @@ if you don't).
    `1.3.0 - mm-rvzb`. Plain `1.3.0 - gd5b5810` means the official firmware is still on it.
 
 ### 4. Use the mods
+
+There are more mods now! This is an incomplete list.
 
 [The voice map](docs/voice-map.md) (in every build) chooses each voice's engine. Each mod's
 page says how to use it. Some of these are:
