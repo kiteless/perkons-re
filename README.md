@@ -1,9 +1,8 @@
 # perkons-re
 
-New features for the **Erica Synths Pērkons HD-01**: pick the mods you want and build
-your own firmware from the official one.
+Firmware builder for installing custom mods on the **Erica Synths Pērkons HD-01**
 
-## Install
+## Quick Start
 
 **macOS or Linux:** paste this in a terminal
 
@@ -17,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/kiteless/perkons-re/main/install.sh
 irm https://raw.githubusercontent.com/kiteless/perkons-re/main/install.ps1 | iex
 ```
 
-That sets up the Mod Matrix and opens it in your browser. No admin rights needed. Then
+That downloads some tools if you don't have them already (python, ARM compiler) and opens the firmware builder in your browser. From there,
 follow [Get modded firmware](#get-modded-firmware).
 
 If you'd prefer an application to install, remixed123 made one for you!
@@ -26,7 +25,7 @@ stuff under the hood, plus some extra utilities to predict processor load. **Tha
 
 ## Overview
 
-Reverse-engineering and modding framework and firmware builder for the **Erica Synths Pērkons HD-01**. For end-users, you can get a firmware with a bunch of new features, for developers, this package aims to be a package manager for Perkons mods, providing a base to analyze the hardware, build out out new features, and distribute them in a hopefully compatible way. The core features the firmware provides are:
+Reverse-engineering/modding framework and firmware builder for the **Erica Synths Pērkons HD-01**. For end-users, you can get a firmware with a bunch of new features, for developers, you get a package manager for Perkons mods, providing a base to analyze the hardware, build out out new features, and distribute them in a hopefully compatible way. The core features the platform provides are:
 
 - Engine selection for voices. Any voice can have any engine, selectable via KIT+MOD, including copies of engines running in parallel. Engines in use are stored with kits.
 - A framework to create new custom engines and more general mods, and a format for describing these to minimize memory and interface conflicts
@@ -60,9 +59,9 @@ and gives you a new firmware file to flash.
 * The Pērkons's SD card and a way to read it on your computer.
 * A Linux, Mac or Windows computer.
 
-### 1. Install the Mod Matrix
+### 1. Install the tool
 
-Paste the install line from [Install](#install) (or use Mod Matrix Desktop).
+Paste the install line from [Install](#install).
 
 It needs no admin rights and installs nothing system-wide: everything goes in one folder,
 `~/.perkons` (Windows: `%LOCALAPPDATA%\perkons`). A Python (3.9 or newer) or Arm compiler
@@ -76,45 +75,27 @@ Next time, you can run the above command, or your local setup at `~/.perkons/mod
 the list of mods from GitHub each time it starts, and downloads only the mods you build.
 To update perkons-re, run the install line again. To remove everything, delete the ~/.perkons folder.
 
-From a clone (for development): with git and Python 3.9 or newer,
-
-```sh
-git clone https://github.com/kiteless/perkons-re
-cd perkons-re
-python3 start_modmatrix.py        # Windows: py start_modmatrix.py
-```
-
-This makes a private Python environment in the `perkons-re` folder, and offers the same
-compiler download (into `~/.perkons/toolchain`) if there is no arm-none-eabi-gcc 14.2 or
-newer. After updating perkons-re or the mods, stop it and start it again (the page says so
-if you don't).
-
 ### 2. Build your firmware
 
 1. The start screen asks for your firmware: drop the official `perkons_v1.3.0-0-force.img`
-   on it (or click to choose it). It only accepts an unmodified official image; once it has
-   loaded, the Mod Matrix opens with it. To use another image, reload the page.
-2. Select the mod source repos: mod repos on GitHub. The main one
-   ([perkons-re-mods](https://github.com/kiteless/perkons-re-mods)) is ticked and listed
-   first; others come from other authors. Only tick repos you trust: their code runs on your
-   computer when you build, and on your Pērkons. Treat all mods as experimental. Press
-   **CONTINUE**; the browser's back button brings you back here to change them.
-3. On the **MODS** tab, tick the mods you want. Some need another mod; the page ticks it
-   for you.
+   on it (or click to choose it). It only accepts an unmodified official image.
+2. Select the mod source repos: mod repos on GitHub. The maintainer of this project provides one
+   ([perkons-re-mods](https://github.com/kiteless/perkons-re-mods)), but several folks have contributed mods.
+3. On the **MODS** tab, tick the mods you want. Some need another mod; the page will add dependencies for you.
 4. To add voice engines, go to the **ENGINES** tab and click voices in AVAILABLE to install
    them. They take voice slots 5, 6, … in the order you add them (slots 1–4 are the
    official voices); click one in TO BE INSTALLED to remove it. That order is the engine
-   page's columns on the unit, so keep it the same when you rebuild. Every build has the
-   [voice map](docs/voice-map.md) (any engine on any voice, chosen per kit on the unit),
-   with or without other mods.
-5. Press **PATCH IT** and wait about a minute.
-6. Press **DOWNLOAD**. You get a new `perkons_v1.3.0-0-force.img`.
+   page's columns on the unit, so keep it the same if/when you rebuild.
+5. Press **PATCH IT** and wait about a minute. Important looking words will fly by. 
+6. Press **DOWNLOAD** to get a patched `perkons_v1.3.0-0-force.img`. 
 
 ### 3. Flash it
 
-1. Copy the new `perkons_v1.3.0-0-force.img` to the **root of the SD card**. It must have
-   exactly that name and be the only `.img` file there: replace any old one.
-2. Put the card in the Pērkons. Power off, **hold all four voice trigger keys**, and power
+Install the firmware the same way you do the stock one, ie:
+
+1. Copy the new `perkons_v1.3.0-0-force.img` to the root of the SD card. It must have
+   exactly that name and be the only `.img` file there.
+2. Put the card in the Pērkons. Power off, hold all four voice trigger keys, and power
    on. Let go when the first row of steps starts lighting; rows light 1 → 3 → 2 → 4, then
    the Pērkons starts.
 3. Check it worked: `INFO.TXT` on the card now shows a tag after the version, e.g.
@@ -137,15 +118,14 @@ page says how to use it. Some of these are:
 
 ### Going back to the official firmware
 
-Flash the official `perkons_v1.3.0-0-force.img` the same way (step 3). Do this before
-any warranty service. If a unit doesn't start after flashing a modified image, flash the
-official image the same way: the update mode lives in the unit's bootloader, which no
-build touches.
+Flash the official `perkons_v1.3.0-0-force.img` the same way.
 
-> A firmware file you build contains Erica Synths' firmware: it's for your own Pērkons,
+> A firmware file you build contains Erica Synths' firmware: it's for your own Pērkons, 
 > please don't share it. Modified firmware is used at your own risk.
 
 # For developers
+
+You can make your own mods, put them in a github repo following some basic conventions, and get added to the installer. It's fun. We're having fun.
 
 ## What's here
 
