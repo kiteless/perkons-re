@@ -1,6 +1,6 @@
 # perkons-re
 
-Firmware builder for installing custom mods on the **Erica Synths Pērkons HD-01**
+Firmware builder for installing custom mods on the **Erica Synths Pērkons HD-01**.
 
 ## Quick Start
 
