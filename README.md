@@ -22,8 +22,7 @@ follow [Get modded firmware](#get-modded-firmware).
 
 If you'd prefer an application to install, remixed123 made one for you!
 [Mod Matrix Desktop](https://github.com/remixed123/modmatrix-desktop) runs all the same
-stuff under the hood, plus some extra utilities to predict processor load. Get it at
-https://github.com/remixed123/modmatrix-desktop/releases. **Thanks mate!**
+stuff under the hood, plus some extra utilities to predict processor load. **Thanks mate!**
 
 ## Overview
 
