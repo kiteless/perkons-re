@@ -327,7 +327,7 @@ function scroller() {
 
 const state = { status: null, options: [], image: null, info: null, chosen: new Set(), building: false,
   memory: null, hover: null, voices: [], tab: "mods", repos: [], ticked: new Set(), repoError: null,
-  stock: [], platform: [] };
+  stock: [], platform: [], last: null, restored: false };
 
 const FIRST_VOICE_SLOT = 5, MAX_VOICES = 12;     // slots 1-4: the official voices
 const isVoice = (o) => o.kind === "voice";
@@ -749,26 +749,16 @@ function showScreen(name) {
   $("disclaimer").querySelectorAll(".pix").forEach(pixRender);     // its width differs per screen
 }
 
-/* ---- step 1: the mod repos (tools/perkons/repos.py). The ticked ones are kept in this
- * browser; until the user changes them, the config's "default" ones ---- */
-
-const TICKED_KEY = "modmatrix.repos";
-
-function savedTicks() {
-  try { return JSON.parse(localStorage.getItem(TICKED_KEY)); } catch (e) { return null; }
-}
-
-function saveTicks() {
-  try { localStorage.setItem(TICKED_KEY, JSON.stringify([...state.ticked])); } catch (e) { /* private mode */ }
-}
+/* ---- step 1: the mod repos (tools/perkons/repos.py). Ticked: the last build's (GET
+ * /api/last) that are still listed; before the first build, the config's "default" ones ---- */
 
 async function loadRepos() {
   const r = await api("/api/repos");
   state.repos = r.repos;
   state.repoError = r.error;
-  const saved = savedTicks();
   const names = new Set(state.repos.filter((x) => !x.error).map((x) => x.repo));
-  state.ticked = new Set(Array.isArray(saved) ? saved.filter((n) => names.has(n))
+  const last = state.last && Array.isArray(state.last.repos) ? state.last.repos : null;
+  state.ticked = new Set(last ? last.filter((n) => names.has(n))
     : state.repos.filter((x) => x.default && !x.error).map((x) => x.repo));
   renderRepos();
 }
@@ -788,7 +778,6 @@ function renderRepos() {
     box.disabled = Boolean(r.error) || state.building;
     box.addEventListener("change", () => {
       if (box.checked) state.ticked.add(r.repo); else state.ticked.delete(r.repo);
-      saveTicks();
       renderRepos();
       setContinue();
       loadMods();
@@ -834,8 +823,21 @@ async function loadMods() {
   const offered = new Set(state.options.map((o) => o.id));
   for (const id of [...state.chosen]) if (!offered.has(id)) deselect(id);
   state.voices = state.voices.filter((id) => offered.has(id));
+  if (!state.restored) restoreLast();
   renderMods();
   updatePatch();
+}
+
+/* ---- the last build (GET /api/last): its repos (loadRepos), mods and voices, in the same
+ * slots, are picked again once, when the page opens, so a new build can add to it without
+ * moving a voice that saved kits name by slot. What isn't offered any more is skipped ---- */
+
+function restoreLast() {
+  state.restored = true;
+  if (!state.last) return;
+  const byId = new Map(state.options.map((o) => [o.id, o]));
+  for (const id of state.last.options) if (byId.has(id) && !isVoice(byId.get(id))) select(id);
+  for (const id of state.last.voices) if (byId.has(id) && isVoice(byId.get(id))) install(id);
 }
 
 function renderMods() {
@@ -1018,7 +1020,8 @@ async function build() {
   try {
     const { job } = await api("/api/build", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: state.image, options: [...state.chosen], voices: state.voices, checks: true }),
+      body: JSON.stringify({ image: state.image, options: [...state.chosen], voices: state.voices,
+        repos: [...state.ticked], checks: true }),
     });
     all.push("PATCHING...");
     logLines(all);
@@ -1057,6 +1060,8 @@ async function main(info) {
   scroller();
   try {
     state.status = await api("/api/status");
+    const last = await api("/api/last").catch(() => null);
+    state.last = last && Array.isArray(last.options) && Array.isArray(last.voices) ? last : null;   // {}: no build yet
     await loadRepos();
     await loadMods();
   } catch (e) {

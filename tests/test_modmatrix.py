@@ -59,6 +59,7 @@ class TestModMatrix(unittest.TestCase):
         cls.saved_mods = os.environ.get('PERKONS_MODS')
         os.environ['PERKONS_MODS'] = mod
         cls.server, cls.app = modmatrix.serve(0, intro=False)
+        cls.app.last_path = os.path.join(cls.tmp, 'last-build.json')
         cls.url = f'http://127.0.0.1:{cls.server.server_address[1]}'
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
@@ -244,7 +245,8 @@ class TestModMatrix(unittest.TestCase):
     def test_build_and_download(self):
         code, info = self.call('/api/inspect', body=self.raw)
         self.assertEqual((code, info['official']), (200, True))
-        code, j = self.call('/api/build', json_body={'image': info['image'], 'options': ['tag'], 'checks': False})
+        code, j = self.call('/api/build', json_body={'image': info['image'], 'options': ['tag'], 'checks': False,
+                                                     'repos': [REMOTE]})
         self.assertEqual(code, 200)
         for _ in range(600):
             _, snap = self.call(f'/api/job/{j["job"]}')
@@ -258,3 +260,19 @@ class TestModMatrix(unittest.TestCase):
         self.assertTrue(all(s.crc_ok for s in img.segments))
         self.assertIn(b'mm-tg', img.segment('m4').data)                 # INFO.TXT stamp
         self.assertNotEqual(data, self.raw)
+        _, last = self.call('/api/last')                                # ticked again next time
+        self.assertEqual((last['options'], last['voices'], last['repos'], last['version']),
+                         (['tag'], [], [REMOTE], '1.3.0'))
+
+    def test_last_build_that_cant_be_read_is_none(self):
+        saved = self.app.last_path
+        try:
+            for junk in ('not json', '[]', '{"options": "tag", "voices": []}'):
+                self.app.last_path = os.path.join(self.tmp, 'junk-last.json')
+                with open(self.app.last_path, 'w') as f:
+                    f.write(junk)
+                self.assertEqual(self.call('/api/last'), (200, {}), junk)
+            self.app.last_path = os.path.join(self.tmp, 'none-yet.json')
+            self.assertEqual(self.call('/api/last'), (200, {}))
+        finally:
+            self.app.last_path = saved

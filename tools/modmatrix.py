@@ -25,13 +25,17 @@ API (JSON unless noted):
                                 takeovers: {id: {area: {stock range: owner}}},
                                 borrows: {id: {area: {firmware buffer: [owners]}}}, errors: {id: text}}
   POST /api/build              {image, options: [mod ids], voices: [voice ids, slot order],
-                               checks: bool} -> {job}
+                               repos: [the ticked repos], checks: bool} -> {job}
   GET  /api/job/<id>           {state: running|done|failed, log: [...], partial: the line being
                                written (progress dots), download}
   GET  /api/download/<id>      the built image (application/octet-stream)
+  GET  /api/last               the last build's picks, so the page can tick them again:
+                               {saved, version, options: [mod ids], voices: [voice ids, slot
+                                order], repos: [ticked repos]}, or {} before the first build
 """
 import argparse
 import contextlib
+import datetime
 import hashlib
 import io
 import json
@@ -58,6 +62,7 @@ from perkons.mods import mod_dirs  # noqa: E402
 UI_DIR = os.path.join(ROOT, 'ui', 'modmatrix')
 MEMORY_FORMAT = 6          # the shape of a measurement (/api/memory): part of its cache key
 MAX_IMAGE = 16 * 1024 * 1024
+LAST_BUILD = os.path.join(srchash.CACHE, 'last-build.json')   # the most recent build's picks (/api/last)
 
 
 class LineLog(io.TextIOBase):
@@ -77,9 +82,10 @@ class LineLog(io.TextIOBase):
 
 
 class Job:
-    def __init__(self, img, raw, chosen, specs, checks):
+    def __init__(self, img, raw, chosen, specs, checks, picks=None):
         self.id = uuid.uuid4().hex[:12]
         self.img, self.raw, self.chosen, self.specs, self.checks = img, raw, chosen, specs, checks
+        self.picks = picks or {'options': [], 'voices': [], 'repos': []}   # as the page sent them (/api/last)
         self.state, self.log, self.out, self.name = 'running', [], None, None
         self.partial = ''                    # the line being written, not yet in log
         self.lock = threading.Lock()
@@ -118,6 +124,7 @@ class App:
         self.build_lock = threading.Lock()   # one build at a time (build output goes via stdout)
         self.work = tempfile.mkdtemp(prefix='modmatrix-')
         self.intro = intro
+        self.last_path = LAST_BUILD
         self.code = code_stamp()
         self.local = catalog.options()       # mods on disk (PERKONS_MODS)
         self.repo_list, self.offered, self.repo_error = None, [], None
@@ -294,10 +301,36 @@ class App:
         mem = self.memory_for(req['image']) or {}
         if mem.get('state') == 'done':
             catalog.check_memory([o['id'] for o in chosen], mem)
-        job = Job(img, raw, chosen, specs, bool(req.get('checks', True)))
+        picks = {k: [str(i) for i in req.get(k, [])] for k in ('options', 'voices', 'repos')}
+        job = Job(img, raw, chosen, specs, bool(req.get('checks', True)), picks)
         self.jobs[job.id] = job
         threading.Thread(target=self.run, args=(job,), daemon=True).start()
         return {'job': job.id}
+
+    def last(self):
+        """The last build's picks (see /api/last); {} if there was none or it can't be read."""
+        try:
+            with open(self.last_path) as f:
+                last = json.load(f)
+        except (OSError, ValueError):
+            return {}
+        if not isinstance(last, dict) or not all(isinstance(last.get(k), list) for k in ('options', 'voices')):
+            return {}
+        return last
+
+    def save_last(self, job):
+        """Remember what this build had, replacing the build before (written whole, then
+        moved in place, so a crash leaves the old one)."""
+        last = {'saved': datetime.datetime.now().isoformat(timespec='seconds'),
+                'version': job.img.version, **job.picks}
+        try:
+            os.makedirs(os.path.dirname(self.last_path), exist_ok=True)
+            tmp = f'{self.last_path}.{job.id}'
+            with open(tmp, 'w') as f:
+                json.dump(last, f, indent=1)
+            os.replace(tmp, self.last_path)
+        except OSError as e:
+            job.say(f"(COULDN'T REMEMBER THESE PICKS FOR NEXT TIME: {e})")
 
     def run(self, job):
         with self.build_lock:
@@ -322,6 +355,7 @@ class App:
                         if bad:
                             raise RuntimeError(f'{len(bad)} voice renders differ from stock: not safe to flash')
                 job.out, job.name = out, f'perkons_v{job.img.version}-0-force.img'
+                self.save_last(job)
                 job.say('READY.')
                 job.state = 'done'
             except Exception as e:
@@ -374,6 +408,8 @@ def make_handler(app):
                 return self.guarded(app.status)
             if path == '/api/repos':
                 return self.guarded(app.repos)
+            if path == '/api/last':
+                return self.guarded(app.last)
             if path == '/api/mods':
                 q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query, keep_blank_values=True)
                 ticked = [r for r in q.get('repos', [''])[0].split(',') if r] if 'repos' in q else None
