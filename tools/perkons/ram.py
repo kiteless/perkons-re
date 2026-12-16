@@ -100,7 +100,7 @@ def record_linked(p, build_dir, area_of):
     for area, rows in placed.items():
         rows.sort()
         for (addr, size, src, section), following in zip(rows, rows[1:] + [None]):
-            taken = following[0] - addr if following else (size + 3) & ~3
+            taken = following[0] - addr if following else ((addr + size + 3) & ~3) - addr
             p.ram_use(area, f'{os.path.relpath(src, root)}:{section}', taken, addr)
 
 

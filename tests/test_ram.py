@@ -98,6 +98,29 @@ class TestLedger(unittest.TestCase):
         self.p.finish()
 
 
+class TestRecordLinked(unittest.TestCase):
+    def test_the_last_section_runs_to_the_aligned_end(self):
+        # byte-aligned variables can leave the .bss ending off a word; the host clears it by
+        # words up to the aligned end, so that is where the last recorded range must end too
+        d = tempfile.mkdtemp(prefix='pk-reclinked-')
+        self.addCleanup(shutil.rmtree, d)
+        with open(os.path.join(d, 'objects.json'), 'w') as f:
+            f.write('{"obj/a.o": "/x/a.c"}')
+        with open(os.path.join(d, 'cave.elf.map'), 'w') as f:
+            f.write('Linker script and memory map\n\n'
+                    ' .bss.one       0x2001e000        0x4 obj/a.o\n'
+                    ' .bss.two       0x2001e004        0x1 obj/a.o\n'
+                    ' .bss.three     0x2001e005       0x10 obj/a.o\n')
+        got = []
+
+        class P:
+            def ram_use(self, area, owner, size, addr):
+                got.append((owner.rsplit(':', 1)[1], addr, size))
+        ram.record_linked(P(), d, lambda section: 'voice')
+        self.assertEqual(got, [('.bss.one', 0x2001e000, 4), ('.bss.two', 0x2001e004, 1),
+                               ('.bss.three', 0x2001e005, 0x13)])
+
+
 WATCHED_C = r"""
 #include <stdint.h>
 uint32_t pk_t_var[4];                       /* linked: recorded by the host */
