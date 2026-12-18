@@ -141,12 +141,17 @@
     "page_key": "0x08104108",
     "pat_switch_flag": "0x0810db80",
     "seq_switch_now": "0x0810daf4",
+    "seq_step": "0x0810d8c8",
+    "seq_track_step": "0x0810d248",
+    "seq_track_apply": "0x0810d58c",
+    "seq_track_reset": "0x0810d1e0",
     "tempo_set": "0x0810298c",
     "tempo_knob": "0x08102854",
     "tempo_tap": "0x0810294c"
   },
   "globals": {
     "ipc_streams": "0x38000000",
+    "adc_dma_buf": "0x3800fc00",
     "ipc_ready": "0x1002e27c",
     "device_config": "0x10000784",
     "device_json_schema": "0x08127954",

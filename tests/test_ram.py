@@ -20,6 +20,7 @@ class TestAreas(unittest.TestCase):
         self.assertEqual(a['main'], (0x1002ff00, 0x10040000))
         self.assertEqual(a['voice'], (0x2000c000, 0x2001f000))
         self.assertEqual(a['store'], (0x24004000, 0x2401fe00))
+        self.assertEqual(a['aux'], (0x38004600, 0x3800fb00), 'D3: past the inter-core buffers, before the ADC buffer')
 
     def test_check(self):
         lo, hi = ram.areas(SYMS)['voice']
@@ -36,11 +37,13 @@ class TestBlocks(unittest.TestCase):
         b = ram.blocks(SYMS)
         self.assertEqual({a: (v['name'], v['start'], v['end']) for a, v in b.items()},
                          {'main': ('D2 SRAM', 0x10000000, 0x10048000), 'voice': ('M7 DTCM', 0x20000000, 0x20020000),
-                          'store': ('AXI SRAM', 0x24000000, 0x24080000)})
+                          'store': ('AXI SRAM', 0x24000000, 0x24080000), 'aux': ('D3 SRAM', 0x38000000, 0x38010000)})
         stock = {a: [(o, s, e) for o, s, e in v['ranges'] if o != 'mods'] for a, v in b.items()}
         self.assertIn(('.bss', 0x10001c60, 0x1002efac), stock['main'])
         self.assertIn(('default custom samples', 0x2401fe00, 0x24080000), stock['store'])
         self.assertIn(('stack', 0x2001f000, 0x20020000), stock['voice'])
+        self.assertEqual(stock['aux'], [('inter-core channels', 0x38000000, 0x38004600),
+                                        ('knob ADC buffer', 0x3800fb00, 0x38010000)])
 
     def test_mods_range_is_each_area(self):
         a = ram.areas(SYMS)
@@ -123,7 +126,10 @@ class TestRecordLinked(unittest.TestCase):
 
 WATCHED_C = r"""
 #include <stdint.h>
+#include "pk_host.h"
 uint32_t pk_t_var[4];                       /* linked: recorded by the host */
+PK_AUX uint32_t pk_t_aux[64];               /* D3 SRAM: the AUX area */
+void pk_t_aux_set(void) { pk_t_aux[63] = 7; }
 void pk_t_linked(void) { pk_t_var[3] = 1; }
 void pk_t_write(uint32_t a) { *(volatile uint32_t *)(uintptr_t)a = 1; }
 """
@@ -165,6 +171,22 @@ class TestWatch(unittest.TestCase):
         seq = r.e.r32(SYMS['m4'].g['seq_ptr'])
         r.e.call(cave['pk_t_write'], SYMS['m4'].g['seq_ptr'])                  # the firmware's own state
         r.e.w32(SYMS['m4'].g['seq_ptr'], seq)
+
+    def test_pk_aux_is_in_d3_counted_as_aux_and_zeroed_at_boot(self):
+        lo, hi = ram.areas(SYMS)['aux']
+        img, cave = self.builds[False]
+        self.assertTrue(lo <= cave['pk_t_aux'] and cave['pk_t_aux'] + 256 <= hi)
+        from perkons.rig import M4Rig
+        r = M4Rig(img, cave, boot=False)
+        r.e.uc.mem_write(cave['pk_t_aux'], b'\xa5' * 256)            # D3 at power-on: noise
+        r.e.call(cave['pk4_boot'], max_insns=50_000_000)
+        self.assertEqual(bytes(r.e.uc.mem_read(cave['pk_t_aux'], 256)), bytes(256))
+        r.e.call(cave['pk_t_aux_set'])
+        self.assertEqual(r.e.r32(cave['pk_t_aux'] + 252), 7)
+        with self.assertRaisesRegex(Exception, 'not in any RAM the build recorded'):
+            r.e.call(cave['pk_t_write'], hi - 4)                    # the rest of AUX: nobody's
+        with self.assertRaisesRegex(Exception, 'inter-core channels'):
+            r.e.call(cave['pk_t_write'], SYMS['m4'].raw_int('ipc', 'buffers') if hasattr(SYMS['m4'], 'raw_int') else 0x38000500)
 
     def test_unrecorded_area_ram_is_refused(self):
         from perkons.emu import RamViolation

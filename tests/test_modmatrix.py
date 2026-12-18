@@ -166,7 +166,7 @@ class TestModMatrix(unittest.TestCase):
                 break
             time.sleep(0.2)
         self.assertEqual(mem['state'], 'done')
-        self.assertEqual(set(mem['areas']), {'main', 'voice', 'store', 'm4code', 'm7code'})
+        self.assertEqual(set(mem['areas']), {'main', 'voice', 'store', 'aux', 'm4code', 'm7code'})
         for a, v in mem['areas'].items():                 # the physical block, tiled by its ranges
             if a in ('m4code', 'm7code'):
                 continue                                  # on the FLASH meter, below

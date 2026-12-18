@@ -20,7 +20,8 @@ class TestCardBench(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp(prefix='pk-bench-')
         cls.img, p = build_patched(Image.load(require_image('v1.3.0')), ['card_bench'], cls.tmp)
         cls.s = p.cave_symbols['m4host']
-        cls.lo, cls.hi = cb.D3_GAP
+        from perkons import m4host
+        cls.lo, cls.hi = m4host.d3_gap(cls.s4)
 
     @classmethod
     def tearDownClass(cls):

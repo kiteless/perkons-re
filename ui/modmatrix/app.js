@@ -570,11 +570,11 @@ function uninstall(id) {
 /* everything the build would take: ticked mods and installed voices */
 const picked = () => [...state.chosen, ...state.voices];
 
-/* ---- memory: MAIN (M4 patch RAM), VOICE (M7), STORE (AXI SRAM), see tools/perkons/ram.py,
+/* ---- memory: MAIN (M4 patch RAM), VOICE (M7), STORE (AXI SRAM), AUX (D3 SRAM), see tools/perkons/ram.py,
  * each with a meter; and the mods' code in flash (m4code, m7code: tools/perkons/flash.py),
  * both on the FLASH meter ---- */
 
-const AREAS = ["main", "voice", "store", "m4code", "m7code"];
+const AREAS = ["main", "voice", "store", "aux", "m4code", "m7code"];
 
 /* why an option that would overrun `area` can't be ticked */
 function overNote(area) {

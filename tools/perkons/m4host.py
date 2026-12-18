@@ -48,6 +48,9 @@ RAM (both zeroed at boot, before the mods' inits):
 * PK_AXI variables (include/m4/pk_host.h) go in the AXI SRAM no firmware code references
   (axi_gap()). Larger and a few cycles slower per access: settings, control-rate state,
   bulk data.
+* PK_AUX variables go in the D3 SRAM no firmware code references (d3_gap()): bulk data the
+  M4 keeps for itself (not the card's DMA, not shared with the M7). Undefined at power-on,
+  zeroed at boot like the others.
 """
 import os
 
@@ -78,6 +81,15 @@ def axi_gap(sym, margin=0x100):
     sample table, which no firmware code references; `margin` kept clear at each end."""
     lo = sym.g['json_buf'] + sym.const['json_buf_size'] + margin
     hi = sym.g['sample_table'] - margin
+    return (lo + 0xff) & ~0xff, hi & ~0xff
+
+
+def d3_gap(sym, margin=0x100):
+    """(start, end) of the D3 SRAM between the inter-core channels' buffers and the knob ADC's
+    DMA buffer, which no firmware code references; `margin` kept clear at each end."""
+    ipc = sym.raw['ipc']
+    lo = int(ipc['buffers'], 16) + 4 * int(ipc['size'], 16) + margin
+    hi = sym.g['adc_dma_buf'] - margin
     return (lo + 0xff) & ~0xff, hi & ~0xff
 
 
@@ -257,15 +269,18 @@ class Host(BaseHost):
             srcs += [os.path.join(HOST_SRC, 'pk_host_fx.c'), os.path.join(HOST_SRC, 'pk_host_fx_defaults.c')]
         origin = p.cave_origin('m4')
         lo, hi = axi_gap(sym)
+        dlo, dhi = d3_gap(sym)
         blob = self.link('pk_host', srcs, 'pk4_boot', self.gen_source(), chains, nxt, self.events,
-                         'pk_host_magic', PK_HOST_MAGIC, ram=(RAM_BASE, RAM_END - RAM_BASE), axi=(lo, hi - lo))
+                         'pk_host_magic', PK_HOST_MAGIC, ram=(RAM_BASE, RAM_END - RAM_BASE), axi=(lo, hi - lo),
+                         aux=(dlo, dhi - dlo))
         for v in [v for _, _, v in self.toggles] + [v for _, v in self.settings]:
             if v not in self.syms:
                 raise HostError(f'setting variable {v} is not defined (uint8_t {v}; in a mod source)')
         assert p.append('m4', blob, f'M4 host + mods ({len(blob)} B)', align=16) == origin
         from . import ram                           # placed by the linker
         ram.record_linked(p, os.path.join(p.build_dir, 'm4host'),
-                          lambda section: 'store' if section.startswith('.pk_axi') else 'main')
+                          lambda section: 'store' if section.startswith('.pk_axi')
+                          else 'aux' if section.startswith('.pk_aux') else 'main')
 
         s = self.syms
         p.redirect_call('m4', 'boot_init.call_config_files_init', s['pk4_boot'],

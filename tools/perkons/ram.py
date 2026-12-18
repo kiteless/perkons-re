@@ -1,8 +1,9 @@
-"""RAM that mods can use: three areas, named as the Mod Matrix shows them.
+"""RAM that mods can use: four areas, named as the Mod Matrix shows them.
 
   main    M4 D2 SRAM patch RAM: the M4 host's .bss (fast; per-sample audio state)
   voice   M7 DTCM between the newlib heap cap and a stack reserve (M7 mods only)
   store   AXI SRAM gap: the M4 host's PK_AXI variables (settings, bulk data)
+  aux     D3 SRAM gap: the M4 host's PK_AUX variables (bulk data the M4 keeps for itself)
 
 Patches record what they take with Patcher.ram_use(area, owner, size, addr); each core's host
 records each RAM section it links (by source), a mod with fixed M7 addresses its range. Owners
@@ -21,7 +22,7 @@ emulator watches writes with it (emu.CoreEmu): what wasn't recorded can't be wri
 """
 from . import m4host
 
-AREAS = ('main', 'voice', 'store')
+AREAS = ('main', 'voice', 'store', 'aux')
 
 # v1.3.0: the M7 newlib heap (rand state, a few dozen bytes) keeps the ~16 KB below
 # VOICE_BASE, where voice-map caps it. The M7 stack's deepest use (main loop with the audio
@@ -33,17 +34,20 @@ VOICE_STACK = 0x1000
 # the physical blocks (STM32H745/H747/H755), as each area's core addresses them
 BLOCKS = {'main': ('D2 SRAM', 0x10000000, 0x10048000),
           'voice': ('M7 DTCM', 0x20000000, 0x20020000),
-          'store': ('AXI SRAM', 0x24000000, 0x24080000)}
+          'store': ('AXI SRAM', 0x24000000, 0x24080000),
+          'aux': ('D3 SRAM', 0x38000000, 0x38010000)}
 
 # the firmware's own ranges in each block (stock names; the mods' area fills the rest)
 STOCK = {'main': ('.data', '.bss', 'heap', 'audio buffer + stack'),
          'voice': ('.data + .bss: the voice engines', 'heap', 'stack'),
-         'store': ('file system + JSON', 'default custom samples')}
+         'store': ('file system + JSON', 'default custom samples'),
+         'aux': ('inter-core channels', 'knob ADC buffer')}
 
 
 # the firmware's ranges whose memory is reserved rather than working state: mod code may
 # write them only where it took the range over (ram_takeover) or borrows a buffer in it
-GUARDED = {'store': ('file system + JSON', 'default custom samples')}
+GUARDED = {'store': ('file system + JSON', 'default custom samples'),
+           'aux': ('inter-core channels', 'knob ADC buffer')}
 
 # firmware buffers a mod may borrow for a moment (Patcher.ram_borrow): area -> name ->
 # symbols -> (start, end)
@@ -70,6 +74,9 @@ def blocks(symbols):
         'store': [('file system + JSON', BLOCKS['store'][1], a['store'][0]),
                   ('mods', *a['store']),
                   ('default custom samples', a['store'][1], BLOCKS['store'][2])],
+        'aux': [('inter-core channels', BLOCKS['aux'][1], a['aux'][0]),
+                ('mods', *a['aux']),
+                ('knob ADC buffer', a['aux'][1], BLOCKS['aux'][2])],
     }
     out = {}
     for area, ranges in cuts.items():
@@ -85,7 +92,8 @@ def areas(symbols):
     """{area: (start, end)} for this firmware; symbols = {'m4': Symbols, 'm7': Symbols}."""
     return {'main': (m4host.RAM_BASE, m4host.RAM_END),
             'voice': (VOICE_BASE, symbols['m7'].mem['stack_top'] - VOICE_STACK),
-            'store': m4host.axi_gap(symbols['m4'])}
+            'store': m4host.axi_gap(symbols['m4']),
+            'aux': m4host.d3_gap(symbols['m4'])}
 
 
 def record_linked(p, build_dir, area_of):

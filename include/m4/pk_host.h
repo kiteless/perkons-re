@@ -7,6 +7,10 @@
  * control-rate state and bulk data go in PK_AXI. Never share PK_AXI data with the M7 (its
  * data cache may not see M4 writes); use the IPC streams.
  *
+ * Globals marked PK_AUX live in D3 SRAM (~45 KB, the Mod Matrix's AUX meter; zeroed at boot
+ * too): bulk data only the M4 uses. The SD card's DMA can't reach it (read and write card
+ * data through an AXI buffer), and like PK_AXI it isn't shared with the M7.
+ *
  * Settings: host.setting(json_key, var) stores a uint8_t number in system/mods.json too
  * (no UI of its own; the mod sets the default in its init).
  *
@@ -25,6 +29,7 @@
 #include "pk_util.h"          /* pk_irq_off / pk_irq_restore, pk_copy */
 
 #define PK_AXI          __attribute__((section(".pk_axi")))
+#define PK_AUX          __attribute__((section(".pk_aux")))
 
 int pk_host_booted(void);               /* boot hook ran (guards calls that come earlier) */
 
