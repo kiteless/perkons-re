@@ -17,7 +17,7 @@ irm https://raw.githubusercontent.com/kiteless/perkons-re/main/install.ps1 | iex
 ```
 
 That downloads some tools if you don't have them already (python, ARM compiler) and opens the firmware builder in your default browser. From there,
-you can [build your own custom firmware](#build-your-custom-firmware).
+you can [download your own custom firmware](#build-your-custom-firmware) with the mods you choose.
 
 Or, if you'd prefer an application to install instead of pasting the one-liner in your terminal, remixed123 made one for you!
 [Mod Matrix Desktop](https://github.com/remixed123/modmatrix-desktop) runs all the same
